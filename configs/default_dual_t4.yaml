@@ -1,0 +1,106 @@
+# ==============================================================================
+# Default Configuration for 3D-Aware Video Head Swapping on Kaggle Dual T4
+# GPU 0 (cuda:0): 3D FLAME Tracking, Semantic Head Parsing, OMG-Avatar 3DGS
+# GPU 1 (cuda:1): Temporal 3D-Guided Diffusion Inpainting & Blending (FP16)
+# ==============================================================================
+
+devices:
+  gpu_3dgs: "cuda:0"
+  gpu_diffusion: "cuda:1"
+  dtype_diffusion: "float16"
+  pin_memory: true
+  queue_max_size: 8
+
+paths:
+  omg_avatar_root: "../OMG-Avatar"         # Fallback: ./third_party/OMG-Avatar
+  assets_dir: "./assets"                   # Symlinks FLAME + tracker resources
+  omg_ckpt_path: "./ckpts/omg_ckpt.pt"
+  refiner_ckpt_dir: null                   # Path to fine-tuned LoRA + GSControlAdapter
+  cache_dir: "./cache"
+
+tracker:
+  focal_length: 12.0
+  verts_scale: 5.0
+  crop_scale: 1.65
+  crop_size: 512
+  bbox_ema_alpha: 0.08                     # Forward-backward bidirectional EMA smoothing
+  optim_steps: 300
+  use_background_bank: true
+  bg_bank_max_samples: 48
+
+parser:
+  model_id: "jonathandinu/face-parsing"    # 19-class CelebAMask-HQ SegFormer
+  bisenet_ckpt_path: "./ckpts/bisenet_79999.pth"
+  prefer_bisenet_if_exists: false
+
+avatar3d:
+  subdivide_times: 2                       # Multi-LOD: 0->5023, 1->20018, 2->79936 Gaussians
+  add_shoulder: false                      # Head-only 3DGS for head swapping
+  deterministic_renderer: true             # Disable random StyleGAN noise across video frames
+  align_neck_joint: true                   # Align 3D FLAME neck pivot & jaw scale to target
+  scale_clamp: [0.90, 1.10]
+  neck_taper_quantile: 0.18                # Soft opacity roll-off along lower neck vertices
+  neck_taper_power: 1.5
+
+harmonizer:
+  enable_sh_relighting: true               # 2nd-order Spherical Harmonics from 3DGS normals
+  sh_blend_weight: 0.45
+  enable_lab_transfer: true                # Skin-masked CIE-LAB statistics alignment
+  lab_blend_weight: 0.65
+  temporal_ema_decay: 0.85
+
+compositor:
+  core_alpha_thresh: 0.88
+  core_erode_px: 9                         # Inner facial expression/lip-sync protection zone
+  seam_dilate_px: 18                       # Neck-torso & outer silhouette transition band
+  disocc_dilate_px: 10                     # Old target hair/head removal margin
+  hair_denoise_weight: 0.35                # Partial refinement on outer hair/ears
+  feather_sigma: 5.0
+  pyramid_levels: 4                        # Multi-band Laplacian paste-back to full H x W
+
+diffusion:
+  base_model_id: "runwayml/stable-diffusion-inpainting"
+  controlnet_id: "lllyasviel/control_v11f1p_sd15_depth"
+  depth_estimator_id: "LiheYoung/depth-anything-small-hf"
+  ip_adapter_repo: "h94/IP-Adapter"
+  ip_adapter_subfolder: "models"
+  ip_adapter_weight_name: "ip-adapter-plus-face_sd15.bin"
+  ip_adapter_scale: 0.55
+  lcm_lora_id: "latent-consistency/lcm-lora-sdv1-5"
+  use_lcm: true
+  num_inference_steps: 8                   # 8 for LCM (~0.45s/frame on T4), 20 for DDIM
+  guidance_scale: 2.0                      # 1.8-2.5 for LCM, 6.5-7.5 for DDIM
+  controlnet_conditioning_scale: 0.80
+  gs_adapter_scale: 1.0
+  micro_batch_size: 4                      # Frames processed together on cuda:1
+  cross_frame_attn: true
+  shared_warped_noise: true
+  noise_warp_sticky: 0.85
+  flow_temporal_blend: 0.30                # Post-diffusion flow smoothing on disocclusion background
+  prompt: "photorealistic human portrait head and neck, natural skin texture, detailed hair, coherent lighting, seamless neck collar transition, sharp focus, 8k"
+  negative_prompt: "blurry, double face, seam, cut line, mismatched skin tone, deformed neck, artifacts, cartoon, low quality, flickering"
+
+train:
+  lora_rank: 16
+  lora_alpha: 16
+  lora_dropout: 0.05
+  lr_lora: 1.0e-4
+  lr_gs_adapter: 2.0e-4
+  weight_decay: 1.0e-2
+  use_8bit_adam: true
+  gradient_checkpointing: true
+  max_steps: 3000
+  batch_size: 2
+  grad_accum_steps: 2
+  save_every: 500
+  log_every: 25
+  lambda_lpips: 0.10
+  lambda_id: 0.15
+  lambda_seam: 0.05
+  mask_jitter_max_dilate: 28
+
+video:
+  max_frames: null                         # null = full video
+  output_fps: null                         # null = preserve target video FPS
+  keep_audio: true
+  crf: 18

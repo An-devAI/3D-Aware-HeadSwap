@@ -1,0 +1,42 @@
+# Python bytecode & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.wheels/
+prebuilt_wheels/
+
+# Large model checkpoints, FLAME assets & downloaded caches
+ckpts/
+assets/
+cache/
+third_party/
+
+# Generated videos, evaluation outputs & temporary notebooks
+outputs/
+kaggle_outputs/
+results_export/
+*.mp4
+*.avi
+*.mov
+*.tar
+*.tar.gz
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.trcd
+*.pkl
+*.mdb
+
+# Demo local inputs & OS/IDE files
+demo_inputs/
+.DS_Store
+.vscode/
+.idea/
+.ipynb_checkpoints/
