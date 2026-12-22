@@ -254,7 +254,8 @@ class FullFrameVideoTracker:
             base_res = engine.track_base(images_dict, None)
             if not base_res or path.name not in base_res:
                 raise RuntimeError(f"EMICA/VGGHead base tracking failed on source image: {path}")
-            optim_res = engine.track_optim(base_res, None, None, share_id=False)
+            with torch.enable_grad():
+                optim_res = engine.track_optim(base_res, None, None, share_id=False)
             rec = optim_res[path.name]
 
             f_transform = torch.tensor(rec["transform_matrix"], dtype=torch.float32)
@@ -400,7 +401,8 @@ class FullFrameVideoTracker:
             if not base_results:
                 raise RuntimeError(f"FLAME base tracking failed across all frames of {video_path}")
 
-            optim_results = engine.track_optim(base_results, None, None, share_id=True)
+            with torch.enable_grad():
+                optim_results = engine.track_optim(base_results, None, None, share_id=True)
 
         # Fill any rare frame skipped by EMICA/FAN using nearest tracked neighbor
         tracked_keys = [k for k in ordered_keys if k in optim_results]

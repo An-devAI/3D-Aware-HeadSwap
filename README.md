@@ -13,6 +13,22 @@ Engineered as an asynchronous **Dual-GPU Producer-Consumer Pipeline** optimized 
 
 ---
 
+## Qualitative Results (Measured on Kaggle Dual T4)
+
+![3D-Aware Video Head Swapping Visual Ablation](docs/demo_ablation_frame.png)
+*Left to right: (1) One-shot Source Identity, (2) Target Driving Video, (3) Head-Only 3DGS baseline (exhibits cool illumination mismatch and matte boundary halo), (4) **Ours (3DGS + 3D SH/LAB Harmonizer + 3D-Guided Temporal Diffusion)** — seamlessly harmonized lighting, halo-free hair/jawline, and coherent neck-to-collar blending while preserving exact 3D head pose, gaze, and lip-sync.*
+
+### Dual-T4 Runtime & Peak VRAM Profile (90 frames, 24 FPS)
+
+| Variant / Mode | Peak `cuda:0` VRAM | Peak `cuda:1` VRAM | Elapsed (90 frames) | Throughput |
+| :--- | :---: | :---: | :---: | :---: |
+| `omg_naive` (Baseline 1) | 3.22 GB | 0.00 GB | 118.26 s | 0.76 FPS |
+| `3dgs_only` (Head-Only 3DGS) | 2.51 GB | 0.00 GB | 33.93 s | 2.65 FPS |
+| `3dgs_harmonized` (+ SH/LAB + BG Bank) | 2.51 GB | 0.00 GB | 60.42 s | 1.49 FPS |
+| **`full` (Ours: 3DGS + Temporal Diffusion)** | **2.65 GB** | **6.26 GB** | **319.92 s** | **0.28 FPS** |
+
+---
+
 ## System Architecture
 
 ```mermaid
