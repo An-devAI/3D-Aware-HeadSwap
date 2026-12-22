@@ -262,13 +262,26 @@ class DiffusionVideoHeadBlender:
                 (source_crop_512.detach().clamp(0, 1).permute(1, 2, 0).cpu().numpy() * 255.0).astype(np.uint8)
             )
             image_embeds = pipe.prepare_ip_adapter_image_embeds(
-                ip_adapter_image=[src_pil] * bsz,
+                ip_adapter_image=src_pil,
                 ip_adapter_image_embeds=None,
                 device=dev,
-                num_images_per_prompt=1,
+                num_images_per_prompt=bsz,
                 do_classifier_free_guidance=do_cfg,
             )
-            added_cond_kwargs = {"image_embeds": image_embeds}
+            expected_b = 2 * bsz if do_cfg else bsz
+            fixed_embeds = []
+            for emb in image_embeds:
+                if emb.shape[0] != expected_b:
+                    if do_cfg and emb.shape[0] == 2:
+                        u_e, c_e = emb.chunk(2, dim=0)
+                        emb = torch.cat(
+                            [u_e.repeat(bsz, *([1] * (emb.ndim - 1))), c_e.repeat(bsz, *([1] * (emb.ndim - 1)))],
+                            dim=0,
+                        )
+                    elif emb.shape[0] == 1:
+                        emb = emb.repeat(expected_b, *([1] * (emb.ndim - 1)))
+                fixed_embeds.append(emb)
+            added_cond_kwargs = {"image_embeds": fixed_embeds}
 
         # 2. Encode clean & masked coarse composites into VAE latent space [B, 4, 64, 64]
         vae_scale = pipe.vae.config.scaling_factor
