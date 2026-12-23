@@ -178,6 +178,7 @@ def main() -> None:
         type=str,
     )
     ap.add_argument("--max_steps", default=None, type=int)
+    ap.add_argument("--save_every", default=None, type=int)
     ap.add_argument("--frames_per_clip", default=32, type=int)
     ap.add_argument("--max_clips", default=40, type=int)
     ap.add_argument("--seed", default=42, type=int)
@@ -191,6 +192,8 @@ def main() -> None:
     cfg = load_config(args.config, overrides=args.override)
     if args.max_steps is not None:
         cfg.train.max_steps = args.max_steps
+    if args.save_every is not None:
+        cfg.train.save_every = args.save_every
 
     project_root = Path(__file__).resolve().parent
     _, assets_dir, omg_ckpt = resolve_omg_environment(cfg, project_root)

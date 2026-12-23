@@ -18,6 +18,17 @@ Engineered as an asynchronous **Dual-GPU Producer-Consumer Pipeline** optimized 
 ![3D-Aware Video Head Swapping Visual Ablation](docs/demo_ablation_frame.png)
 *Left to right: (1) One-shot Source Identity, (2) Target Driving Video, (3) Head-Only 3DGS baseline (exhibits cool illumination mismatch and matte boundary halo), (4) **Ours (3DGS + 3D SH/LAB Harmonizer + 3D-Guided Temporal Diffusion)** — seamlessly harmonized lighting, halo-free hair/jawline, and coherent neck-to-collar blending while preserving exact 3D head pose, gaze, and lip-sync.*
 
+### Quantitative 4-Way Ablation Study (Kaggle Dual T4, `leijun.jpg → obama.mp4`, 90 frames)
+
+| Method / Variant | ID-Sim ↑ | Exp-L1 ↓ | JawPose-L1 ↓ | AKD-Norm ↓ | Warp-Err ↓ | Seam-Grad ↓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `1_OMG_Naive` (Baseline 1) | 0.8004 | **0.1996** | 0.0054 | 0.1212 | **0.0053** | **0.1376** |
+| `2_3DGS_HeadOnly` | **0.8180** | 0.2059 | 0.0059 | 0.1207 | 0.0061 | 0.1887 |
+| `3_3DGS_Harmonized` | 0.8002 | 0.2079 | 0.0051 | 0.1210 | 0.0060 | 0.2352 |
+| **`4_Ours_ZeroShot` (3DGS + Temporal Diffusion)** | 0.7988 | 0.2036 | **0.0050** | **0.1206** | 0.0078 | 0.1850 |
+
+> *Notes: `4_Ours_ZeroShot` achieves the best **JawPose-L1 (`0.0050`)** and **AKD-Norm (`0.1206`)**, reduces **Seam-Grad** from `0.2352` (`3_3DGS_Harmonized`) down to `0.1850`, and visually removes matte halos & lighting mismatch while preserving `~0.80` ArcFace identity similarity. `1_OMG_Naive` reports lower `Warp-Err` / `Seam-Grad` because it pastes the unblended square 512×512 crop without disocclusion inpainting or hair/collar harmonization.*
+
 ### Dual-T4 Runtime & Peak VRAM Profile (90 frames, 24 FPS)
 
 | Variant / Mode | Peak `cuda:0` VRAM | Peak `cuda:1` VRAM | Elapsed (90 frames) | Throughput |
